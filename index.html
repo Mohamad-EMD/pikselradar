@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PikselRadar — Kamerayla araç hızı ölçümü</title>
+<meta name="description" content="Sabit bir trafik kamerasının videosundan araç hızını tahmin eden sistem. Fırat Üniversitesi Bilgisayar Mühendisliği tasarım projesi.">
+<style>
+  :root {
+    --ink: #14213D; --paper: #F7F6F2; --card: #FFFFFF; --line: #DEDBD2;
+    --blue: #2A78D6; --blue-deep: #1C5CAB; --orange: #E0612B; --muted: #4A5568; --soft: #E8F0FB;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--paper); color: var(--ink); font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+    font-size: 17px; line-height: 1.55; }
+  h1, h2, h3, .num { font-family: 'Bahnschrift', 'Segoe UI', system-ui, sans-serif; line-height: 1.15; }
+  a { color: var(--blue-deep); }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 20px; }
+
+  header { background: var(--ink); color: var(--paper); padding: 36px 0 30px; }
+  .brand { font-size: 13px; letter-spacing: .12em; color: #8FB8F0; font-weight: 600; }
+  .brand span { color: var(--orange); }
+  h1 { font-size: clamp(34px, 8vw, 56px); margin: 12px 0 10px; }
+  h1 em { font-style: normal; color: #6FA8F0; }
+  .tag { font-size: 19px; color: #DDE6F5; }
+  .tag b { color: #fff; }
+  nav { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; }
+  nav a { color: #fff; text-decoration: none; font-size: 14px; border: 1px solid #3A4A6B; border-radius: 99px; padding: 5px 13px; }
+  nav a:hover { background: #24335A; }
+
+  section { padding: 34px 0 8px; }
+  h2 { font-size: 28px; margin-bottom: 12px; }
+  h2 .k { color: var(--blue); }
+  p + p { margin-top: 10px; }
+  .muted { color: var(--muted); }
+
+  .video { margin-top: -6px; background: #000; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 18px rgba(20,33,61,.2); }
+  .video video { width: 100%; display: block; aspect-ratio: 16/9; }
+  .vcap { font-size: 14px; color: var(--muted); margin-top: 8px; }
+
+  .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 6px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .num { font-size: 40px; font-weight: 700; color: var(--blue-deep); }
+  .num small { font-size: 17px; }
+  .lbl { font-weight: 600; margin-top: 2px; }
+  .sub { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+  .steps { counter-reset: s; display: grid; gap: 10px; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 14px 62px; position: relative; }
+  .step::before { counter-increment: s; content: counter(s); position: absolute; left: 16px; top: 14px; width: 32px; height: 32px;
+    border-radius: 50%; background: var(--soft); color: var(--blue-deep); font: 700 17px/32px 'Bahnschrift', sans-serif; text-align: center; }
+  .step b { display: block; font-size: 18px; }
+  .step span { color: var(--muted); font-size: 15.5px; }
+
+  figure { margin: 14px 0 0; }
+  figure img { width: 100%; display: block; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+  figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+  .two { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; align-items: start; }
+
+  table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 12px; overflow: hidden; border: 1px solid var(--line); font-size: 15.5px; margin-top: 12px; }
+  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { background: var(--soft); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .note { background: #FFF4EC; border-left: 4px solid var(--orange); border-radius: 8px; padding: 12px 16px; margin-top: 14px; font-size: 15.5px; }
+  .play { background: var(--blue-deep); color: #fff; border-radius: 14px; padding: 22px 24px; margin-top: 34px; }
+  .play h3 { font-size: 26px; }
+  .play p { color: #DCE8FA; margin-top: 6px; }
+
+  .team { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .team .card b { display: block; font-size: 17px; }
+  .chips { margin-top: 10px; }
+  .chip { display: inline-block; background: var(--soft); color: var(--blue-deep); border-radius: 99px; padding: 3px 12px; font-size: 14px; font-weight: 600; margin: 4px 4px 0 0; }
+
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin-top: 8px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { margin-top: 8px; color: var(--muted); font-size: 15.5px; }
+
+  footer { margin-top: 40px; background: var(--ink); color: #AFC0DC; padding: 24px 0 30px; font-size: 14.5px; }
+  footer a { color: #fff; }
+  .btn { display: inline-block; background: var(--orange); color: #fff; text-decoration: none; font-weight: 600; border-radius: 10px; padding: 11px 18px; margin-top: 10px; }
+
+  @media (max-width: 640px) {
+    body { font-size: 16px; }
+    .nums, .team, .two { grid-template-columns: 1fr; }
+    .num { font-size: 34px; }
+    th, td { padding: 8px 8px; font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brand">PIKSEL<span>RADAR</span> · FIRAT ÜNİVERSİTESİ · BİLGİSAYAR MÜHENDİSLİĞİ</div>
+    <h1>Kamerayla <em>araç hızı</em> ölçümü</h1>
+    <div class="tag">Radar yok, sensör yok — <b>sadece bir trafik kamerası ve yapay zekâ.</b></div>
+    <nav>
+      <a href="#video">Video</a><a href="#nasil">Nasıl çalışır?</a><a href="#kalibrasyon">Pikselden metreye</a>
+      <a href="#sonuclar">Sonuçlar</a><a href="#sorular">Sorular</a><a href="#ekip">Ekip</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section id="video">
+    <div class="video">
+      <video controls playsinline muted preload="metadata" poster="img/video_kapak.jpg">
+        <source src="tanitim.mp4" type="video/mp4">
+        Tarayıcınız videoyu oynatamıyor. <a href="tanitim.mp4">Videoyu indirin</a>.
+      </video>
+    </div>
+    <div class="vcap">54 saniyelik tanıtım: sistem gerçek trafik videolarında araçları bulur, takip eder ve hızını yazar.
+      Sınırı (60 km/sa) aşan araç kırmızı olur. Videodaki plakalar bulanıklaştırıldı.</div>
+  </section>
+
+  <section>
+    <h2>Ne yaptık?</h2>
+    <p>Yolun kenarındaki <b>sabit bir kameranın videosundan</b>, geçen her aracın hızını km/sa olarak tahmin eden bir sistem
+      geliştirdik. Yapay zekâ aracı görüntüde bulur ve takip eder; <b>kamera kalibrasyonu</b> sayesinde aracın
+      görüntüde kaç piksel ilerlediğini gerçek dünyada kaç metre gittiğine çeviririz. Yol ÷ zaman = hız.</p>
+    <p>Sonuçları, gerçek hızları <b>asfalta gömülü sensörlerle</b> ölçülmüş bir veri setiyle karşılaştırdık.</p>
+    <div class="nums" style="margin-top:16px">
+      <div class="card"><div class="num">1,77 <small>km/sa</small></div><div class="lbl">ortalama hata</div>
+        <div class="sub">Hedefimiz ≤ 5 km/sa idi. Araçların %95,5'inde hata 5 km/sa'in altında.</div></div>
+      <div class="card"><div class="num">~30 <small>FPS</small></div><div class="lbl">gerçek zamanlı</div>
+        <div class="sub">Saniyede ~30 kare (1920×1080 video, dizüstü bilgisayar ekran kartı).</div></div>
+      <div class="card"><div class="num">1.685</div><div class="lbl">araçta test edildi</div>
+        <div class="sub">Sistemin ayar yaparken hiç görmediği 4 videoda.</div></div>
+    </div>
+  </section>
+
+  <section id="nasil">
+    <h2>Nasıl çalışıyor? <span class="k">7 adım</span></h2>
+    <div class="steps">
+      <div class="step"><b>Video okuma</b><span>Video kare kare okunur (saniyede 30 kare). Her karenin zamanı bilinir.</span></div>
+      <div class="step"><b>Tespit — YOLO11</b><span>Hazır eğitilmiş yapay zekâ modeli her karede araba, otobüs, kamyon ve motosikletleri bir kutuyla işaretler.</span></div>
+      <div class="step"><b>Takip — ByteTrack</b><span>Kareler arasında aynı araca hep aynı numarayı (ID) verir. Böylece bir aracın yolunu baştan sona izleyebiliriz.</span></div>
+      <div class="step"><b>Kalibrasyon — homografi</b><span>Yol üzerindeki gerçek ölçüleri bilinen bir dikdörtgen sayesinde görüntüdeki her nokta, yol üzerinde metre cinsinden bir konuma çevrilir.</span></div>
+      <div class="step"><b>Hız hesabı</b><span>Aracın son 5 karede ne kadar yol aldığı, geçen süreye bölünür. Titremeleri azaltmak için Kalman filtresi kullanılır; ölçüm bölgesindeki değerlerin ortancası (medyan) aracın hızıdır.</span></div>
+      <div class="step"><b>Gösterim</b><span>Hız videonun üstüne yazılır. Sınırın altındaki araçlar yeşil, üstündekiler kırmızı. Tüm sonuçlar tablo (CSV) olarak da kaydedilir.</span></div>
+      <div class="step"><b>Doğrulama</b><span>Tahminler, sensörle ölçülmüş gerçek hızlarla eşleştirilip ortalama hata (MAE) hesaplanır.</span></div>
+    </div>
+  </section>
+
+  <section id="kalibrasyon">
+    <h2>Pikselden metreye</h2>
+    <p>Kamera yola eğik baktığı için uzaktaki 10 piksel, yakındaki 10 pikselden çok daha uzun bir yol demektir.
+      Yolda <b>gerçek boyutunu bildiğimiz bir dikdörtgenin</b> 4 köşesini seçeriz; bu 4 nokta görüntüyü
+      "kuş bakışı" bir haritaya çeviren dönüşümü (homografi) verir.</p>
+    <div class="two">
+      <figure><img src="img/kalibrasyon_dikdortgen.jpg" alt="Kamera görüntüsünde seçilen dikdörtgen" loading="lazy">
+        <figcaption>Kamera görüntüsü: şerit çizgileri üzerinde seçilen dikdörtgen.</figcaption></figure>
+      <figure><img src="img/kus_bakisi.jpg" alt="Kuş bakışı görüntü" loading="lazy">
+        <figcaption>Aynı bölge kuş bakışı: şeritler artık paralel.</figcaption></figure>
+    </div>
+    <p style="margin-top:14px">Veri seti kalibrasyon bilgisi vermiyordu, kendimiz bulduk:
+      dikdörtgenin genişliği <b>2,82 m</b> (boyu 40 cm olan plakanın görüntüdeki boyundan),
+      uzunluğu <b>7,17 m</b> (ayar videosundaki gerçek hızlardan). Kontrol için hesapta kullanmadığımız üçüncü şerit
+      çizgisine baktık: kuş bakışında <b>0,58°</b> içinde paralel, şerit genişliği <b>2,72 ± 0,02 m</b> çıktı.</p>
+  </section>
+
+  <section id="sonuclar">
+    <h2>Sonuçlar</h2>
+    <p>Veri seti: <b>UTFPR araç hızı veri seti</b> — Brezilya'da bir kavşaktan 5 video (~55 dakika, 1920×1080).
+      Her aracın gerçek hızı asfalta gömülü <b>endüktif döngü sensörleriyle</b> ölçülmüş.
+      Tüm ayarları yalnızca 1. videoda yaptık; sonuçlar diğer 4 videoda ölçüldü (sistem bu videoları önceden görmedi).</p>
+    <figure><img src="img/grafik.svg" alt="Tahmin edilen hız ile gerçek hız grafiği" loading="lazy">
+      <figcaption>Her nokta bir araç. Çapraz çizgiye ne kadar yakınsa tahmin o kadar doğru.</figcaption></figure>
+    <table>
+      <tr><th>Ölçüt (test videoları)</th><th class="r">Değer</th></tr>
+      <tr><td>Gerçek hızı bilinen araç</td><td class="r">1.728</td></tr>
+      <tr><td>Sistemin hız ölçtüğü araç</td><td class="r">1.685 (%97,7)</td></tr>
+      <tr><td>Ortalama mutlak hata (MAE)</td><td class="r">1,77 km/sa</td></tr>
+      <tr><td>Kök ortalama kare hata (RMSE)</td><td class="r">3,05 km/sa</td></tr>
+      <tr><td>Hatası 5 km/sa'in altında olan araç</td><td class="r">%95,5</td></tr>
+      <tr><td>Hız (işlenen kare / saniye)</td><td class="r">29,7 – 32,2 FPS</td></tr>
+    </table>
+    <div class="note"><b>Zayıf nokta (dürüstçe):</b> 30 km/sa'in altındaki, ışıkta dur-kalk yapan araçlarda ortalama hata
+      4,46 km/sa'e çıkıyor. Araç çok az hareket edince küçük konum hataları hızı daha çok etkiliyor.</div>
+  </section>
+
+  <div class="play">
+    <h3>Sergideysen: hızı sen tahmin et!</h3>
+    <p>Masamızdaki ekranda bir araç geçiyor. Hızını tahmin et, sonra gerçek hızı (sensör) ve sistemin tahminini gör.
+      Bakalım kim daha yakın: sen mi, PikselRadar mı?</p>
+  </div>
+
+  <section id="sorular">
+    <h2>Sık sorulanlar</h2>
+    <details><summary>Model eğitildi mi?</summary>
+      <p>Hayır. YOLO11'in COCO veri setinde (araba, otobüs, kamyon, motosiklet sınıfları dahil) önceden eğitilmiş hâlini
+        kullandık. Bizim katkımız takip, kalibrasyon, hız hesabı ve değerlendirme kısmı.</p></details>
+    <details><summary>Her kamerada çalışır mı?</summary>
+      <p>Evet, ama her yeni kamera için bir kez kalibrasyon gerekir: yolda ölçüsü bilinen 4 nokta seçilir.
+        Arayüzümüzde bu 4 nokta fareyle tıklanarak seçilebiliyor.</p></details>
+    <details><summary>Plakaları okuyor musunuz?</summary>
+      <p>Hayır. Plaka okunmaz ve kaydedilmez; sadece aracın konumu ve hızı tutulur. Her şey yerel bilgisayarda çalışır,
+        internete görüntü gönderilmez.</p></details>
+    <details><summary>Gerçek hızları nereden biliyorsunuz?</summary>
+      <p>UTFPR veri setinde her aracın hızı, yola gömülü endüktif döngü sensörleriyle ölçülmüş.
+        Bu ölçümler veri setiyle birlikte veriliyor.</p></details>
+    <details><summary>Hız sınırı neden 60 km/sa?</summary>
+      <p>Videodaki şehir içi yolun sınırı olarak 60 km/sa kullandık. Başka bir yol için sınır ayar dosyasından değiştirilebilir.</p></details>
+  </section>
+
+  <section id="ekip">
+    <h2>Ekip</h2>
+    <div class="team">
+      <div class="card"><b>Muhammed El MUHAMMED</b><span class="muted">PikselRadar</span></div>
+      <div class="card"><b>Emre DURU</b><span class="muted">PikselRadar</span></div>
+      <div class="card"><b>Luay HAMU</b><span class="muted">PikselRadar</span></div>
+    </div>
+    <p class="muted" style="margin-top:12px">Fırat Üniversitesi · Bilgisayar Mühendisliği · Mühendislik Tasarımı dersi, 2026<br>
+      Proje: <i>Kamera Kalibrasyonu ile Video Görüntülerinden Araç Hızı Tahmini</i></p>
+    <div class="chips">
+      <span class="chip">Python</span><span class="chip">YOLO11 (Ultralytics)</span><span class="chip">ByteTrack</span>
+      <span class="chip">OpenCV</span><span class="chip">NumPy</span><span class="chip">Kalman filtresi</span><span class="chip">PySide6</span>
+    </div>
+    <a class="btn" href="https://github.com/Mohamad-EMD/Kamera-Kalibrasyonu-ile-Arac-Hizi-Tahmini">Kaynak kod (GitHub) →</a>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    Veri: UTFPR araç hızı veri seti (Luvizon ve ark., Federal Teknoloji Üniversitesi – Paraná). Tanıtım videosundaki görüntüler bu veri setinden.<br>
+    Görsellerdeki plakalar bulanıklaştırılmıştır. · <a href="https://github.com/Mohamad-EMD/Kamera-Kalibrasyonu-ile-Arac-Hizi-Tahmini">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>
