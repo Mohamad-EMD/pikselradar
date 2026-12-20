@@ -3,233 +3,297 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PikselRadar — Kamerayla araç hızı ölçümü</title>
-<meta name="description" content="Sabit bir trafik kamerasının videosundan araç hızını tahmin eden sistem. Fırat Üniversitesi Bilgisayar Mühendisliği tasarım projesi.">
+<title>PikselRadar</title>
+<meta name="description" content="PikselRadar: sabit bir trafik kamerasının videosundan araç hızını ölçen sistem. Fırat Üniversitesi Bilgisayar Mühendisliği tasarım projesi.">
+<meta property="og:title" content="PikselRadar — kamerayla araç hızı ölçümü">
+<meta property="og:description" content="Sıradan bir trafik kamerası, geçen araçların hızını ortalama 1,77 km/sa hatayla ölçebiliyor.">
+<meta property="og:image" content="img/video_kapak.jpg">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='21' fill='none' stroke='%23e3120b' stroke-width='4'/%3E%3Ccircle cx='24' cy='24' r='11' fill='none' stroke='%23e3120b' stroke-width='3'/%3E%3Cline x1='24' y1='24' x2='39' y2='9' stroke='%23121212' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
-  :root {
-    --ink: #14213D; --paper: #F7F6F2; --card: #FFFFFF; --line: #DEDBD2;
-    --blue: #2A78D6; --blue-deep: #1C5CAB; --orange: #E0612B; --muted: #4A5568; --soft: #E8F0FB;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; }
-  body { background: var(--paper); color: var(--ink); font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
-    font-size: 17px; line-height: 1.55; }
-  h1, h2, h3, .num { font-family: 'Bahnschrift', 'Segoe UI', system-ui, sans-serif; line-height: 1.15; }
-  a { color: var(--blue-deep); }
-  .wrap { max-width: 920px; margin: 0 auto; padding: 0 20px; }
-
-  header { background: var(--ink); color: var(--paper); padding: 36px 0 30px; }
-  .brand { font-size: 13px; letter-spacing: .12em; color: #8FB8F0; font-weight: 600; }
-  .brand span { color: var(--orange); }
-  h1 { font-size: clamp(34px, 8vw, 56px); margin: 12px 0 10px; }
-  h1 em { font-style: normal; color: #6FA8F0; }
-  .tag { font-size: 19px; color: #DDE6F5; }
-  .tag b { color: #fff; }
-  nav { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; }
-  nav a { color: #fff; text-decoration: none; font-size: 14px; border: 1px solid #3A4A6B; border-radius: 99px; padding: 5px 13px; }
-  nav a:hover { background: #24335A; }
-
-  section { padding: 34px 0 8px; }
-  h2 { font-size: 28px; margin-bottom: 12px; }
-  h2 .k { color: var(--blue); }
-  p + p { margin-top: 10px; }
+  :root { color-scheme: light dark;
+    --bg: light-dark(#ffffff, #10191e); --ink: light-dark(#121212, #eef2f4); --muted: light-dark(#4d5358, #a9b6bd);
+    --hair: light-dark(#d5dadd, #2a3a42); --pale: light-dark(#e3ecf0, #172730); --red: #e3120b; --slate: light-dark(#2e6f8e, #6fb1cf); }
+  :root[data-theme=light] { color-scheme: light } :root[data-theme=dark] { color-scheme: dark }
+  * { box-sizing: border-box; min-width: 0; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+  body { background: var(--bg); color: var(--ink); font: 17px/1.6 Inter, 'Segoe UI', system-ui, sans-serif; overflow-x: clip; }
+  img, video { max-width: 100%; display: block; }
+  a { color: inherit; }
+  b, strong { font-weight: 600; }
+  .serif, h1, h2, h3 { font-family: 'Source Serif 4', Georgia, serif; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding-left: max(5vw, 18px); padding-right: max(5vw, 18px); }
+  .band { padding-block: clamp(36px, 6vw, 72px); }
+  .rule { background: linear-gradient(var(--ink), var(--ink)) center top / calc(100% - 2 * max(5vw, 18px)) 1px no-repeat; }
   .muted { color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
 
-  .video { margin-top: -6px; background: #000; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 18px rgba(20,33,61,.2); }
-  .video video { width: 100%; display: block; aspect-ratio: 16/9; }
-  .vcap { font-size: 14px; color: var(--muted); margin-top: 8px; }
+  /* üst çubuk */
+  .top { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--hair); }
+  .top .wrap { display: flex; align-items: center; gap: 20px; height: 56px; }
+  .brand { display: flex; align-items: center; gap: 8px; text-decoration: none; font: 700 21px/1 'Source Serif 4', Georgia, serif; }
+  .brand svg { width: 26px; height: 26px; }
+  .nav { margin-left: auto; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .nav a { flex: none; text-decoration: none; font-size: 15px; padding: 10px 10px; color: var(--muted); }
+  .nav a:hover, .nav a:focus-visible { color: var(--ink); }
+  a:focus-visible, summary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
-  .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 6px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
-  .num { font-size: 40px; font-weight: 700; color: var(--blue-deep); }
-  .num small { font-size: 17px; }
-  .lbl { font-weight: 600; margin-top: 2px; }
-  .sub { font-size: 14px; color: var(--muted); margin-top: 4px; }
+  /* giriş */
+  .hero { padding-top: clamp(28px, 5vw, 56px); padding-bottom: 28px; }
+  .tab { display: inline-block; background: var(--red); color: #fff; font-size: 14px; font-weight: 600; padding: 4px 10px; }
+  .hero h1 { font-weight: 700; font-size: clamp(56px, 12vw, 132px); line-height: .9; letter-spacing: -.025em; margin-top: 18px; display: flex; align-items: center; gap: .18em; }
+  .hero h1 svg { width: .62em; height: .62em; flex: none; }
+  .hero h2 { font-weight: 600; font-size: clamp(26px, 3.6vw, 40px); line-height: 1.12; letter-spacing: -.01em; margin-top: 22px; max-width: 24em; }
+  .hero p { margin-top: 14px; color: var(--muted); max-width: 46em; }
+  .hero p b { color: var(--ink); }
+  .film { margin-top: 28px; background: #000; }
+  .film video { width: 100%; aspect-ratio: 16 / 9; }
+  .cap { font-size: 14px; color: var(--muted); margin-top: 8px; }
 
-  .steps { counter-reset: s; display: grid; gap: 10px; }
-  .step { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 14px 62px; position: relative; }
-  .step::before { counter-increment: s; content: counter(s); position: absolute; left: 16px; top: 14px; width: 32px; height: 32px;
-    border-radius: 50%; background: var(--soft); color: var(--blue-deep); font: 700 17px/32px 'Bahnschrift', sans-serif; text-align: center; }
-  .step b { display: block; font-size: 18px; }
-  .step span { color: var(--muted); font-size: 15.5px; }
+  /* sayılar */
+  .figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+  .figs div { padding: 18px 18px 20px; border-left: 1px solid var(--hair); }
+  .figs div:first-child { border-left: 0; padding-left: 0; }
+  .figs strong { display: block; font: 600 clamp(36px, 5vw, 52px)/1 'Source Serif 4', Georgia, serif; }
+  .figs strong small { font-size: .38em; font-weight: 400; margin-left: 3px; }
+  .figs div:first-child strong { color: var(--red); }
+  .figs span { display: block; font-size: 15px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
 
-  figure { margin: 14px 0 0; }
-  figure img { width: 100%; display: block; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+  h2.sec { font-weight: 600; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.12; letter-spacing: -.01em; max-width: 22em; }
+  .intro { margin-top: 12px; max-width: 42em; color: var(--muted); }
+  .intro b { color: var(--ink); }
+
+  /* adımlar */
+  .steps { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 28px; }
+  .steps div { position: relative; padding: 14px 14px 0 0; border-top: 3px solid var(--ink); }
+  .steps div + div { padding-left: 14px; }
+  .steps div + div::before { content: ""; position: absolute; left: -6px; top: -8px; width: 10px; height: 10px; background: var(--bg);
+    border-top: 3px solid var(--red); border-right: 3px solid var(--red); transform: rotate(45deg); }
+  .steps b { display: block; font-size: 17px; }
+  .steps span { display: block; font-size: 15px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+
+  /* kalibrasyon */
+  .cal { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 12px; margin-top: 26px; }
+  .cal figure { margin: 0; }
+  .cal img { width: 100%; height: clamp(160px, 24vw, 300px); object-fit: cover; }
   figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
-  .two { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; align-items: start; }
+  .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin-top: 26px; }
+  .facts strong { display: block; font: 600 30px/1.1 'Source Serif 4', Georgia, serif; }
+  .facts span { display: block; color: var(--muted); font-size: 15px; margin-top: 6px; }
 
-  table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 12px; overflow: hidden; border: 1px solid var(--line); font-size: 15.5px; margin-top: 12px; }
-  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); }
-  th { background: var(--soft); font-weight: 600; }
-  tr:last-child td { border-bottom: 0; }
-  td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+  /* sonuçlar */
+  .res { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; margin-top: 26px; align-items: start; }
+  .chart { background: #fff; padding: 10px; }
+  .res h3 { font-weight: 600; font-size: 22px; line-height: 1.2; margin-bottom: 12px; }
+  .bars { display: grid; gap: 10px; }
+  .bar { display: grid; grid-template-columns: 8.5em minmax(0, 1fr) 3em; gap: 10px; align-items: center; font-size: 15px; }
+  .bar i { display: block; height: 14px; background: var(--slate); }
+  .bar.hi i { background: var(--red); }
+  .bar span:last-child { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .bar em { font-style: normal; color: var(--muted); font-size: 13px; }
+  .note { font-size: 15px; color: var(--muted); margin-top: 12px; }
+  .tbl { overflow-x: auto; margin-top: 28px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 9px 10px; text-align: right; border-bottom: 1px solid var(--hair); }
+  th { font-weight: 600; border-bottom: 1px solid var(--ink); }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  tr.tot td { font-weight: 700; border-top: 1px solid var(--ink); border-bottom: 0; }
 
-  .note { background: #FFF4EC; border-left: 4px solid var(--orange); border-radius: 8px; padding: 12px 16px; margin-top: 14px; font-size: 15.5px; }
-  .play { background: var(--blue-deep); color: #fff; border-radius: 14px; padding: 22px 24px; margin-top: 34px; }
-  .play h3 { font-size: 26px; }
-  .play p { color: #DCE8FA; margin-top: 6px; }
+  /* sergi bandı */
+  .play { background: var(--red); color: #fff; }
+  .play .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 32px; align-items: center; }
+  .play h2 { font-weight: 600; font-size: clamp(30px, 4vw, 44px); line-height: 1.08; }
+  .play p { font-size: 18px; }
 
-  .team { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-  .team .card b { display: block; font-size: 17px; }
-  .chips { margin-top: 10px; }
-  .chip { display: inline-block; background: var(--soft); color: var(--blue-deep); border-radius: 99px; padding: 3px 12px; font-size: 14px; font-weight: 600; margin: 4px 4px 0 0; }
+  /* sorular */
+  details { border-bottom: 1px solid var(--hair); }
+  details:first-of-type { margin-top: 20px; border-top: 1px solid var(--ink); }
+  summary { cursor: pointer; list-style: none; padding: 16px 32px 16px 0; font-weight: 600; position: relative; min-height: 44px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; position: absolute; right: 4px; top: 12px; font: 400 26px/1 Inter, sans-serif; color: var(--red); }
+  details[open] summary::after { content: "−"; }
+  details p { padding: 0 0 18px; color: var(--muted); max-width: 46em; }
 
-  details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin-top: 8px; }
-  summary { cursor: pointer; font-weight: 600; }
-  details p { margin-top: 8px; color: var(--muted); font-size: 15.5px; }
+  /* ekip */
+  .team { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 24px; }
+  .team div { border-top: 3px solid var(--ink); padding-top: 12px; }
+  .team b { display: block; font: 600 22px/1.2 'Source Serif 4', Georgia, serif; }
+  .team span { color: var(--muted); font-size: 15px; }
+  .links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; background: var(--ink); color: var(--bg); text-decoration: none; font-weight: 600; }
+  .btn.alt { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
 
-  footer { margin-top: 40px; background: var(--ink); color: #AFC0DC; padding: 24px 0 30px; font-size: 14.5px; }
-  footer a { color: #fff; }
-  .btn { display: inline-block; background: var(--orange); color: #fff; text-decoration: none; font-weight: 600; border-radius: 10px; padding: 11px 18px; margin-top: 10px; }
+  footer { border-top: 1px solid var(--ink); padding-block: 28px 40px; font-size: 14px; color: var(--muted); }
 
+  @media (max-width: 900px) {
+    .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 0; }
+    .steps div:nth-child(odd) { padding-left: 0; }
+    .steps div:nth-child(odd)::before { display: none; }
+    .res, .play .wrap { grid-template-columns: minmax(0, 1fr); }
+  }
   @media (max-width: 640px) {
     body { font-size: 16px; }
-    .nums, .team, .two { grid-template-columns: 1fr; }
-    .num { font-size: 34px; }
-    th, td { padding: 8px 8px; font-size: 14px; }
+    .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .figs div:nth-child(3) { border-left: 0; padding-left: 0; border-top: 1px solid var(--hair); }
+    .figs div:nth-child(4) { border-top: 1px solid var(--hair); }
+    .facts, .team { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .cal { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); }
+    .nav a { padding: 10px 7px; font-size: 14px; }
+    .brand span { display: none; }
+    table { font-size: 13.5px; }
+    th, td { padding: 8px 6px; }
   }
 </style>
 </head>
 <body>
 
-<header>
+<header class="top">
   <div class="wrap">
-    <div class="brand">PIKSEL<span>RADAR</span> · FIRAT ÜNİVERSİTESİ · BİLGİSAYAR MÜHENDİSLİĞİ</div>
-    <h1>Kamerayla <em>araç hızı</em> ölçümü</h1>
-    <div class="tag">Radar yok, sensör yok — <b>sadece bir trafik kamerası ve yapay zekâ.</b></div>
-    <nav>
-      <a href="#video">Video</a><a href="#nasil">Nasıl çalışır?</a><a href="#kalibrasyon">Pikselden metreye</a>
-      <a href="#sonuclar">Sonuçlar</a><a href="#sorular">Sorular</a><a href="#ekip">Ekip</a>
+    <a class="brand" href="#" aria-label="PikselRadar, sayfanın başı">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#e3120b" stroke-width="3.4"/><circle cx="24" cy="24" r="12" fill="none" stroke="#e3120b" stroke-width="2.8"/><line x1="24" y1="24" x2="39" y2="9" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="3" fill="currentColor"/></svg>
+      <span>PikselRadar</span>
+    </a>
+    <nav class="nav" aria-label="Bölümler">
+      <a href="#nasil">Nasıl çalışır</a><a href="#kalibrasyon">Kalibrasyon</a><a href="#sonuclar">Sonuçlar</a><a href="#sorular">Sorular</a><a href="#ekip">Ekip</a>
     </nav>
   </div>
 </header>
 
-<main class="wrap">
-
-  <section id="video">
-    <div class="video">
+<main>
+  <section class="hero wrap">
+    <span class="tab">Fırat Üniversitesi · Bilgisayar Mühendisliği Tasarımı · Aralık 2026</span>
+    <h1><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#e3120b" stroke-width="3"/><circle cx="24" cy="24" r="12.5" fill="none" stroke="#e3120b" stroke-width="2.4"/><path d="M24 24 L39 9 A21 21 0 0 1 45 24 Z" fill="#e3120b" opacity=".28"/><line x1="24" y1="24" x2="39" y2="9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="24" r="2.6" fill="currentColor"/><circle cx="33.5" cy="31" r="2.8" fill="#e3120b"/></svg>PikselRadar</h1>
+    <h2>Sıradan bir trafik kamerası, geçen araçların hızını ortalama 1,77 km/sa hatayla ölçebiliyor.</h2>
+    <p><b>Kamera Kalibrasyonu ile Video Görüntülerinden Araç Hızı Tahmini.</b> Radar ya da yola döşenen bir sensör yok:
+      yalnızca kameranın videosu, yapay zekâ ve biraz geometri.</p>
+    <div class="film">
       <video controls playsinline muted preload="metadata" poster="img/video_kapak.jpg">
         <source src="tanitim.mp4" type="video/mp4">
         Tarayıcınız videoyu oynatamıyor. <a href="tanitim.mp4">Videoyu indirin</a>.
       </video>
     </div>
-    <div class="vcap">54 saniyelik tanıtım: sistem gerçek trafik videolarında araçları bulur, takip eder ve hızını yazar.
-      Sınırı (60 km/sa) aşan araç kırmızı olur. Videodaki plakalar bulanıklaştırıldı.</div>
+    <p class="cap">54 saniyelik tanıtım: gerçek kavşak videolarında her araç bulunur, izlenir ve hızı yazılır. Sınırı (60 km/sa) aşan araç kırmızıya döner. Plakalar bulanıklaştırıldı.</p>
   </section>
 
-  <section>
-    <h2>Ne yaptık?</h2>
-    <p>Yolun kenarındaki <b>sabit bir kameranın videosundan</b>, geçen her aracın hızını km/sa olarak tahmin eden bir sistem
-      geliştirdik. Yapay zekâ aracı görüntüde bulur ve takip eder; <b>kamera kalibrasyonu</b> sayesinde aracın
-      görüntüde kaç piksel ilerlediğini gerçek dünyada kaç metre gittiğine çeviririz. Yol ÷ zaman = hız.</p>
-    <p>Sonuçları, gerçek hızları <b>asfalta gömülü sensörlerle</b> ölçülmüş bir veri setiyle karşılaştırdık.</p>
-    <div class="nums" style="margin-top:16px">
-      <div class="card"><div class="num">1,77 <small>km/sa</small></div><div class="lbl">ortalama hata</div>
-        <div class="sub">Hedefimiz ≤ 5 km/sa idi. Araçların %95,5'inde hata 5 km/sa'in altında.</div></div>
-      <div class="card"><div class="num">~30 <small>FPS</small></div><div class="lbl">gerçek zamanlı</div>
-        <div class="sub">Saniyede ~30 kare (1920×1080 video, dizüstü bilgisayar ekran kartı).</div></div>
-      <div class="card"><div class="num">1.685</div><div class="lbl">araçta test edildi</div>
-        <div class="sub">Sistemin ayar yaparken hiç görmediği 4 videoda.</div></div>
+  <section class="wrap" aria-label="Ana sonuçlar">
+    <div class="figs">
+      <div><strong>1,77<small>km/sa</small></strong><span>ortalama hata; hedefimiz 5 km/sa'in altıydı</span></div>
+      <div><strong>%95,5</strong><span>aracın hatası 5 km/sa'in altında</span></div>
+      <div><strong>1.685</strong><span>araçta, sistemin ayar sırasında hiç görmediği 4 videoda test</span></div>
+      <div><strong>~30</strong><span>kare/saniye; video oynarken gerçek zamanlı çalışıyor</span></div>
     </div>
   </section>
 
-  <section id="nasil">
-    <h2>Nasıl çalışıyor? <span class="k">7 adım</span></h2>
+  <section id="nasil" class="band wrap">
+    <h2 class="sec">Bir video karesi yedi adımda hıza dönüşüyor</h2>
+    <p class="intro">Her adım ayrı bir modül; biri değişse diğerleri etkilenmiyor. Yapay zekâ yalnızca aracı bulmak için kullanılıyor,
+      hızı geometri ve zaman hesaplıyor.</p>
     <div class="steps">
-      <div class="step"><b>Video okuma</b><span>Video kare kare okunur (saniyede 30 kare). Her karenin zamanı bilinir.</span></div>
-      <div class="step"><b>Tespit — YOLO11</b><span>Hazır eğitilmiş yapay zekâ modeli her karede araba, otobüs, kamyon ve motosikletleri bir kutuyla işaretler.</span></div>
-      <div class="step"><b>Takip — ByteTrack</b><span>Kareler arasında aynı araca hep aynı numarayı (ID) verir. Böylece bir aracın yolunu baştan sona izleyebiliriz.</span></div>
-      <div class="step"><b>Kalibrasyon — homografi</b><span>Yol üzerindeki gerçek ölçüleri bilinen bir dikdörtgen sayesinde görüntüdeki her nokta, yol üzerinde metre cinsinden bir konuma çevrilir.</span></div>
-      <div class="step"><b>Hız hesabı</b><span>Aracın son 5 karede ne kadar yol aldığı, geçen süreye bölünür. Titremeleri azaltmak için Kalman filtresi kullanılır; ölçüm bölgesindeki değerlerin ortancası (medyan) aracın hızıdır.</span></div>
-      <div class="step"><b>Gösterim</b><span>Hız videonun üstüne yazılır. Sınırın altındaki araçlar yeşil, üstündekiler kırmızı. Tüm sonuçlar tablo (CSV) olarak da kaydedilir.</span></div>
-      <div class="step"><b>Doğrulama</b><span>Tahminler, sensörle ölçülmüş gerçek hızlarla eşleştirilip ortalama hata (MAE) hesaplanır.</span></div>
+      <div><b>Video</b><span>Kareler sırayla okunur; saniyede 30 kare olduğu için her karenin zamanı bilinir.</span></div>
+      <div><b>Tespit</b><span>YOLO11 modeli her karede arabaları, otobüsleri, kamyonları ve motosikletleri bir kutuyla bulur.</span></div>
+      <div><b>Takip</b><span>ByteTrack, kareler boyunca aynı araca hep aynı numarayı verir.</span></div>
+      <div><b>Kalibrasyon</b><span>Görüntüdeki her nokta, yol üzerinde metre cinsinden bir konuma çevrilir.</span></div>
+      <div><b>Hız</b><span>Son 5 karede alınan yol geçen süreye bölünür; titreşimi Kalman filtresi azaltır.</span></div>
+      <div><b>Gösterim</b><span>Hız videonun üstüne yazılır, sınırı aşan araç kırmızı olur; sonuçlar tabloya kaydedilir.</span></div>
+      <div><b>Doğrulama</b><span>Her tahmin, sensörün ölçtüğü gerçek hızla karşılaştırılır.</span></div>
     </div>
   </section>
 
-  <section id="kalibrasyon">
-    <h2>Pikselden metreye</h2>
-    <p>Kamera yola eğik baktığı için uzaktaki 10 piksel, yakındaki 10 pikselden çok daha uzun bir yol demektir.
-      Yolda <b>gerçek boyutunu bildiğimiz bir dikdörtgenin</b> 4 köşesini seçeriz; bu 4 nokta görüntüyü
-      "kuş bakışı" bir haritaya çeviren dönüşümü (homografi) verir.</p>
-    <div class="two">
-      <figure><img src="img/kalibrasyon_dikdortgen.jpg" alt="Kamera görüntüsünde seçilen dikdörtgen" loading="lazy">
-        <figcaption>Kamera görüntüsü: şerit çizgileri üzerinde seçilen dikdörtgen.</figcaption></figure>
-      <figure><img src="img/kus_bakisi.jpg" alt="Kuş bakışı görüntü" loading="lazy">
-        <figcaption>Aynı bölge kuş bakışı: şeritler artık paralel.</figcaption></figure>
+  <section id="kalibrasyon" class="band wrap rule">
+    <h2 class="sec">Pikselden metreye: kameranın bakış açısını düzeltmek</h2>
+    <p class="intro">Kamera yola eğik baktığı için uzaktaki 10 piksel, yakındaki 10 pikselden çok daha uzun bir yoldur.
+      Yol üzerinde <b>gerçek boyunu bildiğimiz bir dikdörtgenin</b> dört köşesini seçiyoruz. Bu dört nokta, görüntüyü kuş bakışı
+      bir haritaya çeviren dönüşümü (homografi) veriyor.</p>
+    <div class="cal">
+      <figure><img src="img/kalibrasyon_dikdortgen.jpg" alt="Kamera görüntüsünde şerit çizgileri üzerinde seçilen dikdörtgen" loading="lazy"><figcaption>Kameranın gördüğü: şerit çizgileri üzerinde seçilen dikdörtgen.</figcaption></figure>
+      <figure><img src="img/kus_bakisi.jpg" alt="Aynı bölgenin kuş bakışı görüntüsü" loading="lazy"><figcaption>Kuş bakışı: şeritler artık paralel.</figcaption></figure>
     </div>
-    <p style="margin-top:14px">Veri seti kalibrasyon bilgisi vermiyordu, kendimiz bulduk:
-      dikdörtgenin genişliği <b>2,82 m</b> (boyu 40 cm olan plakanın görüntüdeki boyundan),
-      uzunluğu <b>7,17 m</b> (ayar videosundaki gerçek hızlardan). Kontrol için hesapta kullanmadığımız üçüncü şerit
-      çizgisine baktık: kuş bakışında <b>0,58°</b> içinde paralel, şerit genişliği <b>2,72 ± 0,02 m</b> çıktı.</p>
+    <div class="facts">
+      <div><strong>2,82 m</strong><span>dikdörtgenin genişliği; boyu 40 cm olan plakanın görüntüdeki boyundan bulundu</span></div>
+      <div><strong>7,17 m</strong><span>uzunluğu; yalnızca ayar videosundaki sensör hızlarından bulundu</span></div>
+      <div><strong>0,58°</strong><span>hesapta kullanılmayan üçüncü şerit çizgisi kuş bakışında bu kadar paralel; şerit genişliği 2,72 ± 0,02 m</span></div>
+    </div>
   </section>
 
-  <section id="sonuclar">
-    <h2>Sonuçlar</h2>
-    <p>Veri seti: <b>UTFPR araç hızı veri seti</b> — Brezilya'da bir kavşaktan 5 video (~55 dakika, 1920×1080).
-      Her aracın gerçek hızı asfalta gömülü <b>endüktif döngü sensörleriyle</b> ölçülmüş.
-      Tüm ayarları yalnızca 1. videoda yaptık; sonuçlar diğer 4 videoda ölçüldü (sistem bu videoları önceden görmedi).</p>
-    <figure><img src="img/grafik.svg" alt="Tahmin edilen hız ile gerçek hız grafiği" loading="lazy">
-      <figcaption>Her nokta bir araç. Çapraz çizgiye ne kadar yakınsa tahmin o kadar doğru.</figcaption></figure>
-    <table>
-      <tr><th>Ölçüt (test videoları)</th><th class="r">Değer</th></tr>
-      <tr><td>Gerçek hızı bilinen araç</td><td class="r">1.728</td></tr>
-      <tr><td>Sistemin hız ölçtüğü araç</td><td class="r">1.685 (%97,7)</td></tr>
-      <tr><td>Ortalama mutlak hata (MAE)</td><td class="r">1,77 km/sa</td></tr>
-      <tr><td>Kök ortalama kare hata (RMSE)</td><td class="r">3,05 km/sa</td></tr>
-      <tr><td>Hatası 5 km/sa'in altında olan araç</td><td class="r">%95,5</td></tr>
-      <tr><td>Hız (işlenen kare / saniye)</td><td class="r">29,7 – 32,2 FPS</td></tr>
-    </table>
-    <div class="note"><b>Zayıf nokta (dürüstçe):</b> 30 km/sa'in altındaki, ışıkta dur-kalk yapan araçlarda ortalama hata
-      4,46 km/sa'e çıkıyor. Araç çok az hareket edince küçük konum hataları hızı daha çok etkiliyor.</div>
+  <section id="sonuclar" class="band wrap rule">
+    <h2 class="sec">Tahminler sensörün ölçtüğüne çok yakın</h2>
+    <p class="intro">Veri: <b>UTFPR araç hızı veri seti</b>. Brezilya'da bir kavşaktan 5 video, yaklaşık 55 dakika, 1920×1080.
+      Her aracın gerçek hızı asfalta gömülü <b>endüktif döngü sensörleriyle</b> ölçülmüş. Bütün ayarları yalnızca 1. videoda yaptık;
+      sonuçlar diğer 4 videodan.</p>
+    <div class="res">
+      <figure>
+        <div class="chart"><img src="img/dagilim.svg" alt="Tahmin edilen hız ile gerçek hızın dağılım grafiği; noktalar çapraz çizginin çevresinde toplanıyor"></div>
+        <figcaption>Her nokta bir araç (1.685). Kesikli çizgiye yakın olan doğru tahmindir; kırmızılar 5 km/sa'ten fazla yanılanlar.</figcaption>
+      </figure>
+      <div>
+        <h3>Hata en çok yavaş araçlarda</h3>
+        <div class="bars">
+          <div class="bar hi"><span>&lt; 30 km/sa <em>274</em></span><i style="width:89.2%"></i><span>4,46</span></div>
+          <div class="bar"><span>30–40 <em>268</em></span><i style="width:25.2%"></i><span>1,26</span></div>
+          <div class="bar"><span>40–50 <em>757</em></span><i style="width:24%"></i><span>1,20</span></div>
+          <div class="bar"><span>50–60 <em>368</em></span><i style="width:26.6%"></i><span>1,33</span></div>
+          <div class="bar"><span>&gt; 60 <em>18</em></span><i style="width:23.8%"></i><span>1,19</span></div>
+        </div>
+        <p class="note">Ortalama hata (km/sa) gerçek hıza göre; gri sayı araç adedi. Işıkta dur-kalk yapan araç az hareket ettiği için
+          küçük bir konum hatası hızı daha çok etkiliyor. Bunu dürüstçe zayıf noktamız olarak görüyoruz.</p>
+      </div>
+    </div>
+    <div class="tbl">
+      <table>
+        <tr><th>Video</th><th>Sensör kaydı</th><th>Ölçülen</th><th>Ortalama hata</th><th>RMSE</th><th>≤ 5 km/sa</th></tr>
+        <tr><td>Set02</td><td>198</td><td>194</td><td>1,77</td><td>2,88</td><td>%93,3</td></tr>
+        <tr><td>Set03</td><td>418</td><td>404</td><td>1,63</td><td>2,76</td><td>%95,8</td></tr>
+        <tr><td>Set04</td><td>317</td><td>306</td><td>1,82</td><td>3,31</td><td>%95,4</td></tr>
+        <tr><td>Set05</td><td>795</td><td>781</td><td>1,81</td><td>3,12</td><td>%95,9</td></tr>
+        <tr class="tot"><td>Test toplamı</td><td>1.728</td><td>1.685</td><td>1,77</td><td>3,05</td><td>%95,5</td></tr>
+      </table>
+    </div>
   </section>
 
-  <div class="play">
-    <h3>Sergideysen: hızı sen tahmin et!</h3>
-    <p>Masamızdaki ekranda bir araç geçiyor. Hızını tahmin et, sonra gerçek hızı (sensör) ve sistemin tahminini gör.
-      Bakalım kim daha yakın: sen mi, PikselRadar mı?</p>
-  </div>
+  <section class="play band">
+    <div class="wrap">
+      <h2>Sergideysen: hızı sen tahmin et</h2>
+      <p>Masamızdaki ekranda bir araç geçiyor. Hızını tahmin et, sonra sensörün ölçtüğü gerçek hızı ve PikselRadar'ın tahminini gör.
+        Gün boyu skor tutuyoruz: ziyaretçiler mi daha yakın, sistem mi?</p>
+    </div>
+  </section>
 
-  <section id="sorular">
-    <h2>Sık sorulanlar</h2>
-    <details><summary>Model eğitildi mi?</summary>
-      <p>Hayır. YOLO11'in COCO veri setinde (araba, otobüs, kamyon, motosiklet sınıfları dahil) önceden eğitilmiş hâlini
-        kullandık. Bizim katkımız takip, kalibrasyon, hız hesabı ve değerlendirme kısmı.</p></details>
+  <section id="sorular" class="band wrap">
+    <h2 class="sec">Sık sorulanlar</h2>
+    <details><summary>Yapay zekâ modelini siz mi eğittiniz?</summary>
+      <p>Hayır. YOLO11'in COCO veri setinde önceden eğitilmiş hâlini kullandık; araba, otobüs, kamyon ve motosiklet zaten bu sınıflarda var.
+        Bizim işimiz takip, kalibrasyon, hız hesabı ve gerçek hızlarla doğrulama.</p></details>
     <details><summary>Her kamerada çalışır mı?</summary>
-      <p>Evet, ama her yeni kamera için bir kez kalibrasyon gerekir: yolda ölçüsü bilinen 4 nokta seçilir.
-        Arayüzümüzde bu 4 nokta fareyle tıklanarak seçilebiliyor.</p></details>
+      <p>Evet, ama her yeni kamera için bir kez kalibrasyon gerekir: yolda ölçüsü bilinen dört nokta seçilir.
+        Masaüstü arayüzümüzde bu noktalar fareyle tıklanarak seçilebiliyor.</p></details>
     <details><summary>Plakaları okuyor musunuz?</summary>
-      <p>Hayır. Plaka okunmaz ve kaydedilmez; sadece aracın konumu ve hızı tutulur. Her şey yerel bilgisayarda çalışır,
-        internete görüntü gönderilmez.</p></details>
+      <p>Hayır. Plaka okunmaz ve kaydedilmez; yalnızca aracın konumu ve hızı tutulur. Her şey yerel bilgisayarda çalışır, görüntü internete gönderilmez.</p></details>
     <details><summary>Gerçek hızları nereden biliyorsunuz?</summary>
-      <p>UTFPR veri setinde her aracın hızı, yola gömülü endüktif döngü sensörleriyle ölçülmüş.
-        Bu ölçümler veri setiyle birlikte veriliyor.</p></details>
+      <p>UTFPR veri setinde her aracın hızı yola gömülü endüktif döngü sensörleriyle ölçülmüş ve veri setiyle birlikte veriliyor.
+        Tahminlerimizi bu ölçümlerle karşılaştırıyoruz.</p></details>
     <details><summary>Hız sınırı neden 60 km/sa?</summary>
-      <p>Videodaki şehir içi yolun sınırı olarak 60 km/sa kullandık. Başka bir yol için sınır ayar dosyasından değiştirilebilir.</p></details>
+      <p>Videodaki şehir içi yol için 60 km/sa kullandık. Başka bir yol için sınır ayar dosyasından değiştirilebilir.</p></details>
   </section>
 
-  <section id="ekip">
-    <h2>Ekip</h2>
+  <section id="ekip" class="band wrap rule">
+    <h2 class="sec">Ekip</h2>
     <div class="team">
-      <div class="card"><b>Muhammed El MUHAMMED</b><span class="muted">PikselRadar</span></div>
-      <div class="card"><b>Emre DURU</b><span class="muted">PikselRadar</span></div>
-      <div class="card"><b>Luay HAMU</b><span class="muted">PikselRadar</span></div>
+      <div><b>Muhammed El MUHAMMED</b><span>Bilgisayar Mühendisliği</span></div>
+      <div><b>Emre DURU</b><span>Bilgisayar Mühendisliği</span></div>
+      <div><b>Luay HAMU</b><span>Bilgisayar Mühendisliği</span></div>
     </div>
-    <p class="muted" style="margin-top:12px">Fırat Üniversitesi · Bilgisayar Mühendisliği · Mühendislik Tasarımı dersi, 2026<br>
-      Proje: <i>Kamera Kalibrasyonu ile Video Görüntülerinden Araç Hızı Tahmini</i></p>
-    <div class="chips">
-      <span class="chip">Python</span><span class="chip">YOLO11 (Ultralytics)</span><span class="chip">ByteTrack</span>
-      <span class="chip">OpenCV</span><span class="chip">NumPy</span><span class="chip">Kalman filtresi</span><span class="chip">PySide6</span>
+    <p class="intro">Fırat Üniversitesi, Mühendislik Fakültesi, Bilgisayar Mühendisliği Bölümü · Bilgisayar Mühendisliği Tasarımı dersi, 2026.
+      Kullanılanlar: Python, YOLO11 (Ultralytics), ByteTrack, OpenCV, NumPy, PySide6.</p>
+    <div class="links">
+      <a class="btn" href="https://github.com/Mohamad-EMD/Kamera-Kalibrasyonu-ile-Arac-Hizi-Tahmini">Kaynak kod ve raporlar</a>
+      <a class="btn alt" href="tanitim.mp4">Videoyu indir</a>
     </div>
-    <a class="btn" href="https://github.com/Mohamad-EMD/Kamera-Kalibrasyonu-ile-Arac-Hizi-Tahmini">Kaynak kod (GitHub) →</a>
   </section>
-
 </main>
 
 <footer>
-  <div class="wrap">
-    Veri: UTFPR araç hızı veri seti (Luvizon ve ark., Federal Teknoloji Üniversitesi – Paraná). Tanıtım videosundaki görüntüler bu veri setinden.<br>
-    Görsellerdeki plakalar bulanıklaştırılmıştır. · <a href="https://github.com/Mohamad-EMD/Kamera-Kalibrasyonu-ile-Arac-Hizi-Tahmini">GitHub</a>
-  </div>
+  <div class="wrap">Veri: UTFPR araç hızı veri seti (Luvizon, Nassu ve Minetto, Federal Teknoloji Üniversitesi – Paraná). Görüntülerdeki plakalar bulanıklaştırılmıştır.</div>
 </footer>
 
 </body>
