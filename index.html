@@ -51,6 +51,10 @@
   .film video { width: 100%; aspect-ratio: 16 / 9; }
   .cap { font-size: 14px; color: var(--muted); margin-top: 8px; }
 
+  .loop { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .loop input { width: 20px; height: 20px; accent-color: var(--red); }
+  .loop input:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
   /* sayılar */
   .figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
   .figs div { padding: 18px 18px 20px; border-left: 1px solid var(--hair); }
@@ -134,6 +138,7 @@
   }
   @media (max-width: 640px) {
     body { font-size: 16px; }
+    .hero h1 { font-size: clamp(40px, 14vw, 76px); }
     .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .figs div:nth-child(3) { border-left: 0; padding-left: 0; border-top: 1px solid var(--hair); }
     .figs div:nth-child(4) { border-top: 1px solid var(--hair); }
@@ -168,11 +173,12 @@
     <p><b>Kamera Kalibrasyonu ile Video Görüntülerinden Araç Hızı Tahmini.</b> Radar ya da yola döşenen bir sensör yok:
       yalnızca kameranın videosu, yapay zekâ ve biraz geometri.</p>
     <div class="film">
-      <video controls playsinline muted preload="metadata" poster="img/video_kapak.jpg">
+      <video id="film" controls autoplay loop playsinline muted preload="metadata" poster="img/video_kapak.jpg">
         <source src="tanitim.mp4" type="video/mp4">
         Tarayıcınız videoyu oynatamıyor. <a href="tanitim.mp4">Videoyu indirin</a>.
       </video>
     </div>
+    <label class="loop"><input type="checkbox" id="loop" checked> Sürekli oynat</label>
     <p class="cap">54 saniyelik tanıtım: gerçek kavşak videolarında her araç bulunur, izlenir ve hızı yazılır. Sınırı (60 km/sa) aşan araç kırmızıya döner. Plakalar bulanıklaştırıldı.</p>
   </section>
 
@@ -296,5 +302,14 @@
   <div class="wrap">Veri: UTFPR araç hızı veri seti (Luvizon, Nassu ve Minetto, Federal Teknoloji Üniversitesi – Paraná). Görüntülerdeki plakalar bulanıklaştırılmıştır.</div>
 </footer>
 
+<script>
+  // "Sürekli oynat": işaretliyken video bitince kendiliğinden baştan başlar
+  const film = document.getElementById('film'), loop = document.getElementById('loop');
+  const uygula = () => { film.loop = loop.checked; };
+  loop.addEventListener('change', () => { uygula(); if (loop.checked && film.paused) film.play().catch(() => {}); });
+  uygula();
+  // hareketi azaltmayı seçen ziyaretçide video kendiliğinden başlamaz
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { film.autoplay = false; film.pause(); }
+</script>
 </body>
 </html>
